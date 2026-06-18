@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Order Management System</title>
+  <style>
+    body { 
+      font-family: Arial, sans-serif; 
+      padding: 20px; 
+      background: #f5f5f5; 
+    }
+    h1 { color: #333; }
+    #output { 
+      background: #1e1e1e; 
+      color: #d4d4d4; 
+      padding: 15px; 
+      border-radius: 8px; 
+      white-space: pre-wrap;
+      font-family: monospace;
+      height: 400px;
+      overflow-y: auto;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 5px;
+      background: #007acc;
+      color: white;
+    }
+    button:hover { background: #005a9e; }
+  </style>
+</head>
+<body>
+  <h1>Lab Task: Online Shopping Order Management</h1>
+  <button onclick="runCallbacks()">Run with Callbacks</button>
+  <button onclick="runPromises()">Run with Promises</button>
+  <button onclick="runAsyncAwait()">Run with Async/Await</button>
+  <button onclick="clearOutput()">Clear</button>
+  
+  <h3>Console Output:</h3>
+  <div id="output"></div>
+
+<script>
+// To display the console in HTML
+const outputDiv = document.getElementById('output');
+function log(message) {
+  outputDiv.innerHTML += message + '\n';
+  outputDiv.scrollTop = outputDiv.scrollHeight;
+  console.log(message);
+}
+
+function clearOutput() {
+  outputDiv.innerHTML = '';
+}
+
+// Delay helper
+const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+const STEPS = {
+  VERIFY: 2000,
+  PAYMENT: 3000,
+  PACKING: 2000,
+  ASSIGN: 1500,
+  DELIVERY: 2500
+};
+
+// To get user details
+function getUserDetails() {
+  const customerName = prompt("Enter customer name:");
+  const productName = prompt("Enter product name:");
+  if (!customerName || !productName) {
+    log("❌ Customer name and product name required!");
+    return null;
+  }
+  return { customerName, productName };
+}
+
+// ================== 1. CALLBACK VERSION ==================
+function runCallbacks() {
+  const details = getUserDetails();
+  if (!details) return;
+  const { customerName, productName } = details;
+  
+  log(`\n--- Starting Order Process with CALLBACKS ---`);
+  log(`Customer: ${customerName}, Product: ${productName}`);
+  
+  verifyProduct(productName, (err) => {
+    if (err) return log(`❌ Error: ${err}`);
+    processPayment(customerName, productName, (err) => {
+      if (err) return log(`❌ Error: ${err}`);
+      packOrder(productName, (err) => {
+        if (err) return log(`❌ Error: ${err}`);
+        assignDelivery(productName, (err) => {
+          if (err) return log(`❌ Error: ${err}`);
+          deliverProduct(customerName, productName, (err) => {
+            if (err) return log(`❌ Error: ${err}`);
+            log(`✅ Success! Order for ${productName} delivered to ${customerName}`);
+          });
+        });
+      });
+    });
+  });
+}
+
+function verifyProduct(product, callback) {
+  log(`[1] Verifying availability of ${product}...`);
+  setTimeout(() => {
+    log(`✓ Product ${product} is available`);
+    callback(null);
+  }, STEPS.VERIFY);
+}
+
+function processPayment(customer, product, callback) {
+  log(`[2] Processing payment for ${customer}...`);
+  setTimeout(() => {
+    if (Math.random() < 0.3) {
+      callback(`Payment failed for ${customer}. Order cancelled.`);
+    } else {
+      log(`✓ Payment successful`);
+      callback(null);
+    }
+  }, STEPS.PAYMENT);
+}
+
+function packOrder(product, callback) {
+  log(`[3] Packing ${product}...`);
+  setTimeout(() => {
+    log(`✓ Order packed`);
+    callback(null);
+  }, STEPS.PACKING);
+}
+
+function assignDelivery(product, callback) {
+  log(`[4] Assigning delivery partner for ${product}...`);
+  setTimeout(() => {
+    log(`✓ Delivery partner assigned`);
+    callback(null);
+  }, STEPS.ASSIGN);
+}
+
+function deliverProduct(customer, product, callback) {
+  log(`[5] Delivering ${product} to ${customer}...`);
+  setTimeout(() => {
+    log(`✓ Product delivered`);
+    callback(null);
+  }, STEPS.DELIVERY);
+}
+
+// ================== 2. PROMISE VERSION ==================
+function runPromises() {
+  const details = getUserDetails();
+  if (!details) return;
+  const { customerName, productName } = details;
+  
+  log(`\n--- Starting Order Process with PROMISES ---`);
+  log(`Customer: ${customerName}, Product: ${productName}`);
+
+  verifyProductPromise(productName)
+    .then(() => processPaymentPromise(customerName, productName))
+    .then(() => packOrderPromise(productName))
+    .then(() => assignDeliveryPromise(productName))
+    .then(() => deliverProductPromise(customerName, productName))
+    .then(() => {
+      log(`✅ Success! Order for ${productName} delivered to ${customerName}`);
+    })
+    .catch((err) => {
+      log(`❌ Error: ${err}`);
+    });
+}
+
+function verifyProductPromise(product) {
+  log(`[1] Verifying availability of ${product}...`);
+  return delay(STEPS.VERIFY).then(() => {
+    log(`✓ Product ${product} is available`);
+  });
+}
+
+function processPaymentPromise(customer, product) {
+  log(`[2] Processing payment for ${customer}...`);
+  return delay(STEPS.PAYMENT).then(() => {
+    if (Math.random() < 0.3) {
+      throw `Payment failed for ${customer}. Order cancelled.`;
+    }
+    log(`✓ Payment successful`);
+  });
+}
+
+function packOrderPromise(product) {
+  log(`[3] Packing ${product}...`);
+  return delay(STEPS.PACKING).then(() => log(`✓ Order packed`));
+}
+
+function assignDeliveryPromise(product) {
+  log(`[4] Assigning delivery partner for ${product}...`);
+  return delay(STEPS.ASSIGN).then(() => log(`✓ Delivery partner assigned`));
+}
+
+function deliverProductPromise(customer, product) {
+  log(`[5] Delivering ${product} to ${customer}...`);
+  return delay(STEPS.DELIVERY).then(() => log(`✓ Product delivered`));
+}
+
+// ================== 3. ASYNC/AWAIT VERSION ==================
+async function runAsyncAwait() {
+  const details = getUserDetails();
+  if (!details) return;
+  const { customerName, productName } = details;
+  
+  log(`\n--- Starting Order Process with ASYNC/AWAIT ---`);
+  log(`Customer: ${customerName}, Product: ${productName}`);
+  
+  try {
+    await verifyProductPromise(productName);
+    await processPaymentPromise(customerName, productName);
+    await packOrderPromise(productName);
+    await assignDeliveryPromise(productName);
+    await deliverProductPromise(customerName, productName);
+    log(`✅ Success! Order for ${productName} delivered to ${customerName}`);
+  } catch (err) {
+    log(`❌ Error: ${err}`);
+  }
+}
+</script>
+</body>
+</html>
